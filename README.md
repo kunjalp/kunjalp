@@ -11,6 +11,9 @@ I build where software meets hardware: firmware for an electric race car, percep
 
 **Portfolio:** [kunjal-purohit.vercel.app](https://kunjal-purohit.vercel.app) · **Resume:** [here](https://kunjal-purohit.vercel.app/Kunjal_Purohit_Resume.pdf)
 
+#### My commit trees
+Each redwood is one week of my GitHub activity. The taller the tree, the busier the week.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kunjalp/kunjalp/output/grove-dark.svg">
   <img src="https://raw.githubusercontent.com/kunjalp/kunjalp/output/grove-light.svg" width="100%" alt="My last year of GitHub contributions, drawn as a redwood grove. Each tree is one week; taller trees are busier weeks.">
