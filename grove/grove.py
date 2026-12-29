@@ -36,18 +36,60 @@ THEMES = {
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 
-def fetch(user, token):
-    q = ("query($u:String!){user(login:$u){contributionsCollection{contributionCalendar"
-         "{weeks{contributionDays{date contributionCount}}}}}}")
+# Friendlier names for repos. Public repos not listed here appear under their own name.
+NAMES = {
+    "ucsc_dining_tracker": "Sammy's Palate", "kunjal-portfolio": "Portfolio website", "britishraj": "Heirloom",
+    "ETC-project": "APPS Plausibility Checker", "apps-plausibility-checker": "APPS Plausibility Checker",
+    "kunjalp": "GitHub profile", "fs-4-firmware": "Formula Slug firmware",
+}
+HIDE = {"lift-log"}
+
+
+def query(token, q, **variables):
     req = urllib.request.Request("https://api.github.com/graphql",
-                                 json.dumps({"query": q, "variables": {"u": user}}).encode(),
+                                 json.dumps({"query": q, "variables": variables}).encode(),
                                  {"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
         body = json.load(r)
     if body.get("errors") or not (body.get("data") or {}).get("user"):
         raise SystemExit(f"GitHub API error: {body.get('errors') or 'user not found'}")
-    cal = body["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+    return body["data"]["user"]["contributionsCollection"]
+
+
+def fetch(user, token):
+    cal = query(token, "query($u:String!){user(login:$u){contributionsCollection{contributionCalendar"
+                       "{weeks{contributionDays{date contributionCount}}}}}}", u=user)["contributionCalendar"]
     return {d["date"]: d["contributionCount"] for w in cal["weeks"] for d in w["contributionDays"]}
+
+
+def fetch_projects(user, token):
+    """Commits per day for each public repo: {name: {"2026-01-04": 3, ...}}. Private repos are never listed."""
+    rows = query(token, "query($u:String!){user(login:$u){contributionsCollection{commitContributionsByRepository"
+                        "(maxRepositories:100){repository{name isPrivate}contributions(first:100)"
+                        "{nodes{occurredAt commitCount}}}}}}", u=user)["commitContributionsByRepository"]
+    out = {}
+    for row in rows:
+        repo = row["repository"]
+        if repo["isPrivate"] or repo["name"] in HIDE: continue
+        days = out.setdefault(NAMES.get(repo["name"], repo["name"]), {})
+        for n in row["contributions"]["nodes"]:
+            day = n["occurredAt"][:10]; days[day] = days.get(day, 0) + n["commitCount"]
+    return out
+
+
+def first_sunday(today):
+    return today - dt.timedelta(days=(today.weekday() + 1) % 7 + 7 * (WEEKS - 1))
+
+
+def summary(counts, projects, today):
+    """What the interactive version shows when you point at a tree."""
+    weeks = []
+    for i in range(WEEKS):
+        days = [str(first_sunday(today) + dt.timedelta(7 * i + d)) for d in range(7)]
+        per = {n: sum(p.get(d, 0) for d in days) for n, p in projects.items()}
+        weeks.append({"start": days[0], "total": sum(counts.get(d, 0) for d in days),
+                      "projects": sorted(([n, c] for n, c in per.items() if c), key=lambda x: -x[1])})
+    return {"left": LEFT, "step": STEP, "width": W, "weeks": weeks}
 
 
 def level(n):
@@ -290,10 +332,11 @@ def slug(t):
 
 def render(counts, theme, noun, today):
     t = THEMES[theme]
-    start = today - dt.timedelta(days=(today.weekday() + 1) % 7 + 7 * (WEEKS - 1))
+    start = first_sunday(today)
     weeks = [[counts.get(str(start + dt.timedelta(7 * i + d)), 0) for d in range(7)] for i in range(WEEKS)]
     total, top = sum(map(sum, weeks)), max(20, max(map(sum, weeks)))
-    trees = sorted((tree(i, w, top, t) for i, w in enumerate(weeks)), key=lambda p: -p[1])
+    trees = [tree(i, w, top, t) for i, w in enumerate(weeks)]
+    trees = sorted(((x, h, f'<g data-w="{i}">{s}</g>') for i, (x, h, s) in enumerate(trees)), key=lambda p: -p[1])
     labels, last = "", -9
     for i in range(WEEKS):
         d = start + dt.timedelta(7 * i)
@@ -318,6 +361,9 @@ def main():
     counts = json.load(open(a.days)) if a.days else fetch(a.user, os.environ["GITHUB_TOKEN"])
     today = dt.date.fromisoformat(a.today) if a.today else dt.date.fromisoformat(max(counts))
     os.makedirs(a.out, exist_ok=True)
+    projects = {} if a.days else fetch_projects(a.user, os.environ["GITHUB_TOKEN"])
+    with open(os.path.join(a.out, "grove.json"), "w", encoding="utf-8") as f:
+        json.dump(summary(counts, projects, today), f, separators=(",", ":"))
     for theme in THEMES:
         with open(os.path.join(a.out, f"grove-{theme}.svg"), "w", encoding="utf-8", newline="\n") as f:
             f.write(render(counts, theme, a.noun, today))
