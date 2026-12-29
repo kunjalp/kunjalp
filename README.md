@@ -23,12 +23,14 @@ I build where software meets hardware: firmware for an electric race car, percep
 `Python` `TypeScript` `C/C++` `Java` `Swift` `SQL` · `Next.js` `React` `FastAPI` `Convex` · `STM32` `ESP32` `CAN Bus` · `Supabase` `Neo4j` `Vercel`
 
 #### My commit trees
-Each redwood is one week of my GitHub activity. The taller the tree, the busier the week.
+Each redwood is one week of my GitHub activity. The taller the tree, the busier the week. **[Open the live version](https://kunjal-purohit.vercel.app/grove)** and hover over a tree to see what I was working on.
 
+<a href="https://kunjal-purohit.vercel.app/grove">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kunjalp/kunjalp/output/grove-dark.svg">
-  <img src="https://raw.githubusercontent.com/kunjalp/kunjalp/output/grove-light.svg" width="100%" alt="My last year of GitHub contributions, drawn as a redwood grove. Each tree is one week; taller trees are busier weeks.">
+  <img src="https://raw.githubusercontent.com/kunjalp/kunjalp/output/grove-light.svg" width="100%" alt="My last year of GitHub contributions, drawn as a redwood grove. Each tree is one week; taller trees are busier weeks. Opens an interactive version.">
 </picture>
+</a>
 
 #### Find me
 [LinkedIn](https://www.linkedin.com/in/kunjalpurohit) · [Portfolio](https://kunjal-purohit.vercel.app) · [kunjalp126@gmail.com](mailto:kunjalp126@gmail.com)
