@@ -20,6 +20,7 @@ THEMES = {
                         ["#5f9f52", "#457f3e", "#7db56b"], ["#3a7d42", "#286133", "#569757"],
                         ["#1f5a33", "#123f23", "#377648"]],
                   rest=["#8fa383", "#6f8567", "#a9b99c"],
+                  root=["#b08468", "#a67a5f", "#9c7056", "#56372a"],
                   bark=["#7f5442", "#4f3329", "#a87860"], soil=["#8a5a3e", "#75492f", "#a0704f", "#5f3a26"],
                   moss=["#7fae6b", "#679a57", "#97c17f"], needle=["#b9653f", "#cf8455"], stone=["#b3aca3", "#989188"],
                   slug=["#f2c94a", "#e0a92a", "#b67d14", "#fbe08a", "#6b4a16"], text="#57606a"),
@@ -27,6 +28,7 @@ THEMES = {
                        ["#579a58", "#417c46", "#70b26c"], ["#7dbf6d", "#5f9f56", "#98d485"],
                        ["#abe08e", "#86c46f", "#c6f0ac"]],
                  rest=["#374d3c", "#293b2e", "#475f4b"],
+                 root=["#a67660", "#966853", "#865b48", "#35221a"],
                  bark=["#8b5f4c", "#50352b", "#b5846b"], soil=["#5e3f2e", "#4c3225", "#735039", "#3c281e"],
                  moss=["#4c7a47", "#3f683c", "#5e8e56"], needle=["#a45a3a", "#bd7850"], stone=["#6e6a66", "#59554f"],
                  slug=["#f5cd50", "#e0a92a", "#a97312", "#ffe79a", "#4a3310"], text="#8b949e"),
@@ -155,36 +157,50 @@ def tree(i, days, top, t):
     return x, h, f'<g class="s" style="transform-origin:{x:.0f}px {gy:.0f}px;animation-delay:{delay:.1f}s">{s}</g>'
 
 
-def taper(p0, p1, p2, w):
-    """A root: a quadratic curve that starts w wide and narrows to a point."""
-    L, R = [], []
-    for i in range(9):
-        q = i / 8
-        x = (1-q)**2*p0[0] + 2*q*(1-q)*p1[0] + q*q*p2[0]; y = (1-q)**2*p0[1] + 2*q*(1-q)*p1[1] + q*q*p2[1]
-        dx = 2*(1-q)*(p1[0]-p0[0]) + 2*q*(p2[0]-p1[0]); dy = 2*(1-q)*(p1[1]-p0[1]) + 2*q*(p2[1]-p1[1])
-        m = math.hypot(dx, dy) or 1; o = w / 2 * (1 - q) ** .8 + .15
-        L.append(f"{x-dy/m*o:.1f} {y+dx/m*o:.1f}"); R.append(f"{x+dy/m*o:.1f} {y-dx/m*o:.1f}")
-    return "M" + "L".join(L + R[::-1]) + "z"
+def wander(x, y, ang, length, w, rnd, floor, out, depth=0):
+    """Grow one root: it drifts like a real one, thins as it goes, and forks into finer roots."""
+    step = 1.5
+    n = max(4, int(length / step))
+    turn, L, R, kids = 0, [], [], []
+    fork_at = {int(n * q) for q in ((.34, .64) if depth == 0 else (.5,))} if depth < 2 and length > 9 else set()
+    sgn = rnd.choice((-1, 1))
+    for i in range(n + 1):
+        q = i / n
+        o = w / 2 * (1 - q) ** .9 + .15
+        nx, ny = -math.sin(ang), math.cos(ang)
+        L.append((x + nx * o, y + ny * o)); R.append((x - nx * o, y - ny * o))
+        if i in fork_at:
+            sgn = -sgn
+            kids.append((x, y, ang + sgn * rnd.uniform(.45, .85), length * (1 - q) * rnd.uniform(.6, .85), o * 1.35))
+        turn = turn * .72 + rnd.gauss(0, .13)
+        ang += turn
+        level_out = 0 if ang < math.pi / 2 else math.pi
+        ang += (level_out - ang) * (.05 if y < floor - 5 else .22)       # roots level off, never plunge
+        x += math.cos(ang) * step; y += max(-.15, math.sin(ang) * step)
+    pts = L + R[::-1]
+    mid = lambda p, r: ((p[0] + r[0]) / 2, (p[1] + r[1]) / 2)
+    m0 = mid(pts[-1], pts[0]); d = f"M{m0[0]:.1f} {m0[1]:.1f}"
+    for i, c in enumerate(pts):                                           # smooth through midpoints
+        m = mid(c, pts[(i + 1) % len(pts)]); d += f"Q{c[0]:.1f} {c[1]:.1f} {m[0]:.1f} {m[1]:.1f}"
+    out[depth].append(d + "z")
+    for k in kids: wander(*k, rnd, floor, out, depth + 1)
 
 
 def roots(x, h, t, rnd):
-    """Redwood roots are shallow and wide: thick laterals that fork, and no deep taproot."""
+    """Redwood roots are shallow and wide: they run out sideways, fork often, and have no taproot."""
     k = (h - 30) / (MAX_TREE - 30)
-    gy, w = ground_y(x) + 2.5, 1.8 + 5.4 * k ** 1.2
-    n = 3 + (k > .55) + (k > .85)
-    dark = light = ""
+    gy, tw = ground_y(x) + 2, 1.1 + 5.0 * k ** 1.35
+    n = 3 + round(1.6 * k)
+    out = ([], [], [])
     for i in range(n):
-        a = -1 + 2 * i / (n - 1) + rnd.uniform(-.12, .12)
-        ex, ey = x + a * (5 + 15 * k), gy + (7 + 25 * k) * (1 - .5 * abs(a)) * rnd.uniform(.85, 1.1)
-        p0, p1, p2 = (x + a * w * .8, gy - 1), (x + a * (4.5 + 11 * k), gy + (ey - gy) * .34), (ex, ey)
-        wi = w * rnd.uniform(.8, 1.05)
-        dark += taper(p0, p1, p2, wi + 1.5); light += taper(p0, p1, p2, wi)
-        for q in (.5,):                # forks
-            fx = (1-q)**2*p0[0] + 2*q*(1-q)*p1[0] + q*q*p2[0]; fy = (1-q)**2*p0[1] + 2*q*(1-q)*p1[1] + q*q*p2[1]
-            sgn = 1 if a > 0 else -1; ln = (3 + 8 * k) * (1.1 - q * .5)
-            tip = (fx + sgn * ln * .75, fy + ln * .62)
-            fork = ((fx, fy), (fx + sgn * ln * .5, fy + ln * .15), tip); dark += taper(*fork, wi * .55 + 1); light += taper(*fork, wi * .55)
-    return f'<path fill="{t["bark"][1]}" d="{dark}"/><path fill="{t["bark"][2]}" d="{light}"/>'
+        a = -1 + 2 * i / (n - 1)
+        ang = math.pi / 2 - a * rnd.uniform(.85, 1.12)
+        length = (9 + 27 * k) * (.72 + .38 * abs(a)) * rnd.uniform(.85, 1.15)
+        w = (1.8 + 5.4 * k ** 1.2) * (1.1 - .25 * abs(a) * rnd.random())
+        wander(x + a * tw * 1.25, gy - .5, ang, length, w, rnd, GROUND + 25, out)
+    c = t["root"]
+    return "".join(f'<path fill="{c[d]}" stroke="{c[3]}" stroke-width="{(.45, .3, .15)[d]}" d="{"".join(out[d])}"/>'
+                   for d in (2, 1, 0) if out[d])
 
 
 def ground(t, trees):
@@ -210,6 +226,9 @@ def ground(t, trees):
     s += ink.out()
     s += "".join(roots(x, h, t, rnd) for x, h in trees if h > 45)
     top = Ink()
+    for _ in range(700):
+        x = rnd.uniform(x0 + 20, x1 - 20); q = rnd.random()
+        top.sq(x, ground_y(x) + 5 + q * 24, 1.4, rnd.choice(so[:2]))
     for _ in range(16):                                      # buried stones, built from squares
         cx, cy, rx = rnd.uniform(34, W - 34), GROUND + rnd.uniform(14, 32), rnd.uniform(2.4, 5)
         for _ in range(int(rx * 9)):
