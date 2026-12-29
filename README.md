@@ -17,7 +17,7 @@ I build where software meets hardware: firmware for an electric race car, percep
 | [**Dowser**](https://github.com/kunjalp/Dowser) | Finds unrecorded oil wells from historical USGS maps. Next.js, Convex, ESP32, YOLO. Cal Hacks 13.0. |
 | [**Sammy's Palate**](https://github.com/kunjalp/ucsc_dining_tracker) | Nutrition tracker for UCSC dining. Next.js, Supabase, Python scraper, iOS app. |
 | [**Heirloom**](https://github.com/templeterror/britishraj) | Flags conflicts between parents' finances and heirs' goals for wealth advisors. Next.js, FastAPI, Neo4j, Clerk. 1st place, Daytona track, SF Tech Week. |
-| [**APPS Plausibility Checker**](https://github.com/kunjalp/ETC-project) | Dual-sensor pedal safety check for an FSAE electric race car. Mbed OS, STM32. |
+| [**APPS Plausibility Checker**](https://github.com/kunjalp/apps-plausibility-checker) | Dual-sensor pedal safety check for an FSAE electric race car. Mbed OS, STM32. |
 
 #### Languages & tools
 `Python` `TypeScript` `C/C++` `Java` `Swift` `SQL` · `Next.js` `React` `FastAPI` `Convex` · `STM32` `ESP32` `CAN Bus` · `Supabase` `Neo4j` `Vercel`
