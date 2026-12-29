@@ -176,6 +176,9 @@ def wander(x, y, ang, length, w, rnd, floor, out, depth=0):
         ang += turn
         level_out = 0 if ang < math.pi / 2 else math.pi
         ang += (level_out - ang) * (.05 if y < floor - 5 else .22)       # roots level off, never plunge
+        if (x > W - 34 and math.cos(ang) > 0) or (x < 34 and math.cos(ang) < 0):
+            ang = math.pi / 2 + (ang - math.pi / 2) * .5                  # turn down at the edge of the soil
+            if x > W - 20 or x < 20: ang = math.pi - ang
         x += math.cos(ang) * step; y += max(-.15, math.sin(ang) * step)
     pts = L + R[::-1]
     mid = lambda p, r: ((p[0] + r[0]) / 2, (p[1] + r[1]) / 2)
